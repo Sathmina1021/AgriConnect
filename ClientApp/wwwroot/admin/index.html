@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriConnect - Admin Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">AgriConnect <span class="role-pill">Admin Portal</span></div>
+    <nav class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#registry">Service Registry</a>
+      <a href="#users">User Accounts</a>
+      <a href="#logs">Audit Logs</a>
+      <span class="user-chip">
+        <span id="navUserName">Admin</span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="overview" class="page-header">
+      <h1>Administration Dashboard</h1>
+      <p>Check service status, manage user accounts, and view system logs.</p>
+    </div>
+
+    <div id="pageAlert" class="alert"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Registered Users</div><div class="kpi-value" id="kpiUsers">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Supply Requests</div><div class="kpi-value" id="kpiReq">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Quotations &amp; Deliveries</div><div class="kpi-value" id="kpiQuotes">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Crop Listings</div><div class="kpi-value" id="kpiCrops">0</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Platform Services Status</h2>
+      <div class="kpi-grid" style="margin-bottom:0;">
+        <div class="kpi-card"><div class="kpi-label">Farmer Service</div><div style="margin-top:8px;" id="stFarmer"></div></div>
+        <div class="kpi-card"><div class="kpi-label">Supplier Service</div><div style="margin-top:8px;" id="stSupplier"></div></div>
+        <div class="kpi-card"><div class="kpi-label">Officer Service</div><div style="margin-top:8px;" id="stOfficer"></div></div>
+        <div class="kpi-card"><div class="kpi-label">Admin Service</div><div style="margin-top:8px;" id="stAdmin"></div></div>
+      </div>
+    </section>
+
+
+    <section id="registry" class="card">
+      <h2>Service Registry (Registered Providers)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Service Provider</th><th>Stakeholder Role</th><th>Endpoint</th><th>Protocol</th><th>Owned Database</th><th>Route Prefix</th></tr></thead>
+          <tbody id="registryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Platform User &amp; Role Analytics</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Role</th><th>Total Accounts</th><th>Active</th><th>Disabled</th></tr></thead>
+          <tbody id="analyticsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="users" class="card">
+      <h2>Create User Account</h2>
+      <form id="userForm" style="margin-bottom:18px;">
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div><label for="uName">Full Name</label><input id="uName" required /></div>
+          <div><label for="uEmail">Email</label><input id="uEmail" type="email" required /></div>
+          <div>
+            <label for="uRole">Role</label>
+            <select id="uRole"><option>Farmer</option><option>Supplier</option><option>Officer</option><option>Admin</option></select>
+          </div>
+          <div><label for="uDist">District</label><input id="uDist" value="Colombo" required /></div>
+          <div><label for="uPass">Initial Password</label><input id="uPass" value="welcome123" required /></div>
+        </div>
+        <button type="submit">Create Account</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Username</th><th>Full Name</th><th>Role</th><th>District</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="logs" class="card">
+      <h2>System Audit Logs</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Service</th><th>Action</th><th>Details</th></tr></thead>
+          <tbody id="logsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">AgriConnect - CSE5203 Service-Oriented Computing</footer>
+
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function loadAll() {
+      const [summary, users, logs, registry] = await Promise.all([
+        apiRequest(`${API.admin}/summary`),
+        apiRequest(`${API.admin}/users`),
+        apiRequest(`${API.admin}/logs`),
+        apiRequest("/api/registry").catch(() => [])
+      ]);
+
+      document.getElementById("kpiUsers").textContent = summary.totalUsers;
+      document.getElementById("kpiReq").textContent = summary.requests;
+      document.getElementById("kpiQuotes").textContent = `${summary.quotes} / ${summary.deliveries}`;
+      document.getElementById("kpiCrops").textContent = summary.crops;
+
+      document.getElementById("stFarmer").innerHTML = statusBadge(summary.services.farmer);
+      document.getElementById("stSupplier").innerHTML = statusBadge(summary.services.supplier);
+      document.getElementById("stOfficer").innerHTML = statusBadge(summary.services.officer);
+      document.getElementById("stAdmin").innerHTML = statusBadge(summary.services.admin);
+
+      document.getElementById("registryBody").innerHTML = registry.map(s => `
+        <tr>
+          <td><strong>${esc(s.service)}</strong></td>
+          <td>${esc(s.role)}</td>
+          <td><code>${esc(s.url)}</code></td>
+          <td>${esc(s.protocol)}</td>
+          <td>${esc(s.database)}</td>
+          <td><code>${esc(s.contract)}</code></td>
+        </tr>`).join("");
+
+
+      const roles = ["Farmer", "Supplier", "Officer", "Admin"];
+      document.getElementById("analyticsBody").innerHTML = roles.map(role => {
+        const list = users.filter(u => u.role === role);
+        const activeCount = list.filter(u => u.active).length;
+        return `<tr><td><strong>${role}</strong></td><td>${list.length}</td><td>${activeCount}</td><td>${list.length - activeCount}</td></tr>`;
+      }).join("");
+
+      document.getElementById("usersBody").innerHTML = users.map(u => `
+        <tr>
+          <td>#${u.id}</td>
+          <td><code>${esc(u.username)}</code></td>
+          <td><strong>${esc(u.fullName)}</strong></td>
+          <td>${esc(u.role)}</td>
+          <td>${esc(u.district)}</td>
+          <td>${statusBadge(u.active ? "Active" : "Disabled")}</td>
+          <td>
+            <button class="btn-secondary btn-sm" onclick="toggleUser(${u.id})">${u.active ? "Disable" : "Enable"}</button>
+            <button class="btn-danger btn-sm" onclick="deleteUser(${u.id})">Delete</button>
+          </td>
+        </tr>`).join("");
+
+      document.getElementById("logsBody").innerHTML = logs.map(l => `
+        <tr>
+          <td>${new Date(l.logTime).toLocaleString()}</td>
+          <td><strong>${esc(l.serviceName)}</strong></td>
+          <td>${esc(l.action)}</td>
+          <td>${esc(l.details)}</td>
+        </tr>`).join("");
+    }
+
+    async function toggleUser(id) {
+      try {
+        await apiRequest(`${API.admin}/users/${id}/toggle`, { method: "PUT" });
+        showMsg("pageAlert", "User status updated.");
+        await loadAll();
+      } catch (err) {
+        showMsg("pageAlert", err.message, true);
+      }
+    }
+
+    async function deleteUser(id) {
+      try {
+        await apiRequest(`${API.admin}/users/${id}`, { method: "DELETE" });
+        showMsg("pageAlert", "User account deleted.");
+        await loadAll();
+      } catch (err) {
+        showMsg("pageAlert", err.message, true);
+      }
+    }
+
+    document.getElementById("userForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiRequest(`${API.admin}/users`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fullName: document.getElementById("uName").value,
+            email: document.getElementById("uEmail").value,
+            role: document.getElementById("uRole").value,
+            district: document.getElementById("uDist").value,
+            password: document.getElementById("uPass").value,
+            active: true
+          })
+        });
+        e.target.reset();
+        showMsg("pageAlert", `Account created. Username: ${res.username}`);
+        await loadAll();
+      } catch (err) {
+        showMsg("pageAlert", err.message, true);
+      }
+    });
+
+    (async () => {
+      const user = await requireRole("Admin");
+      if (!user) return;
+      await loadAll();
+    })();
+  </script>
+</body>
+</html>

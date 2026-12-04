@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriConnect - Supplier Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">AgriConnect <span class="role-pill">Supplier Portal</span></div>
+    <nav class="nav-links">
+      <a href="#inventory">Inventory</a>
+      <a href="#requests">Farmer Requests</a>
+      <a href="#quotations">Quotations</a>
+      <a href="#deliveries">Deliveries</a>
+      <a href="#crops">Crop Market</a>
+      <span class="user-chip">
+        <span id="navUserName">Supplier</span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Supplier Dashboard</h1>
+      <p>Manage stock items, send quotations for farmer requests, and update delivery status.</p>
+    </div>
+
+    <div id="pageAlert" class="alert"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Stock Items</div><div class="kpi-value" id="kpiStock">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Open Requests</div><div class="kpi-value" id="kpiReq">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Quotations Sent</div><div class="kpi-value" id="kpiQuote">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Deliveries</div><div class="kpi-value" id="kpiDel">0</div></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Add Warehouse Stock</h2>
+        <form id="invForm">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div><label for="invSup">Supplier Name</label><input id="invSup" value="Lanka Agro Supplies" required /></div>
+            <div><label for="invProd">Product Name</label><input id="invProd" required placeholder="e.g. Potash Fertilizer" /></div>
+            <div>
+              <label for="invCat">Category</label>
+              <select id="invCat"><option>Fertilizer</option><option>Seeds</option><option>Pesticide</option><option>Equipment</option></select>
+            </div>
+            <div><label for="invQty">Available Qty</label><input id="invQty" type="number" min="1" value="100" required /></div>
+            <div><label for="invUnit">Unit</label><select id="invUnit"><option>Bags</option><option>Kg</option><option>Liters</option><option>Units</option></select></div>
+            <div><label for="invPrice">Unit Price (Rs.)</label><input id="invPrice" type="number" min="1" value="900" required /></div>
+            <div><label for="invWh">Warehouse</label><input id="invWh" value="Kurunegala" required /></div>
+          </div>
+          <button type="submit">Add Stock Item</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Submit Quotation for Request</h2>
+        <form id="quoteForm">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div><label for="qReqId">Supply Request</label><select id="qReqId" required></select></div>
+            <div><label for="qSup">Supplier Name</label><input id="qSup" value="Lanka Agro Supplies" required /></div>
+            <div><label for="qPhone">Contact Phone</label><input id="qPhone" value="0372229010" required /></div>
+            <div><label for="qPrice">Unit Price (Rs.)</label><input id="qPrice" type="number" min="1" value="850" required /></div>
+            <div><label for="qQty">Offered Qty</label><input id="qQty" type="number" min="1" value="10" required /></div>
+            <div><label for="qDays">Delivery Days</label><input id="qDays" type="number" min="1" value="2" required /></div>
+            <div><label for="qRemarks">Remarks</label><input id="qRemarks" value="Available in stock" /></div>
+          </div>
+          <button type="submit">Send Quotation</button>
+        </form>
+      </section>
+    </div>
+
+    <section id="inventory" class="card">
+      <h2>Warehouse Inventory</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Category</th><th>Supplier</th><th>Warehouse</th><th>Qty</th><th>Unit Price</th><th>Action</th></tr></thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="requests" class="card">
+      <h2>Open Farmer Supply Requests</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Farmer</th><th>Item</th><th>Qty</th><th>Location</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="reqBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section id="quotations" class="card">
+        <h2>Submitted Quotations</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Req #</th><th>Item</th><th>Total</th><th>Days</th><th>Status</th></tr></thead>
+            <tbody id="quoteBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="deliveries" class="card">
+        <h2>Order Deliveries</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Farmer</th><th>Item</th><th>Location</th><th>Status</th><th>Update</th></tr></thead>
+            <tbody id="delBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section id="crops" class="card">
+      <h2>Available Farmer Crops</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Crop</th><th>Farmer</th><th>Phone</th><th>Quantity</th><th>Price/Kg</th><th>Location</th></tr></thead>
+          <tbody id="cropsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">AgriConnect - CSE5203 Service-Oriented Computing</footer>
+
+
+  <script src="/js/app.js"></script>
+  <script>
+    let openRequests = [];
+
+    function selectForQuote(reqId, qty) {
+      document.getElementById("qReqId").value = reqId;
+      document.getElementById("qQty").value = qty;
+      document.getElementById("quoteForm").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function loadAll() {
+      const [inventory, requests, quotes, deliveries, crops] = await Promise.all([
+        apiRequest(`${API.supplier}/inventory`),
+        apiRequest(`${API.supplier}/farmer-requests`),
+        apiRequest(`${API.supplier}/quotations`),
+        apiRequest(`${API.supplier}/deliveries`),
+        apiRequest(`${API.supplier}/crops`)
+      ]);
+
+      openRequests = requests;
+      document.getElementById("kpiStock").textContent = inventory.length;
+      document.getElementById("kpiReq").textContent = requests.length;
+      document.getElementById("kpiQuote").textContent = quotes.length;
+      document.getElementById("kpiDel").textContent = deliveries.length;
+
+      document.getElementById("qReqId").innerHTML = requests.map(r =>
+        `<option value="${r.id}">#${r.id} — ${esc(r.itemName)} (${r.quantity} ${esc(r.unit)})</option>`
+      ).join("") || `<option value="">No open requests</option>`;
+
+      document.getElementById("invBody").innerHTML = inventory.map(i => `
+        <tr>
+          <td><strong>${esc(i.productName)}</strong></td>
+          <td>${esc(i.category)}</td>
+          <td>${esc(i.supplierName)}</td>
+          <td>${esc(i.warehouse)}</td>
+          <td>${i.availableQty} ${esc(i.unit)}</td>
+          <td>Rs. ${Number(i.unitPrice).toLocaleString()}</td>
+          <td>
+            <button class="btn-secondary btn-sm" onclick="restock(${i.id}, ${i.availableQty + 50}, ${i.unitPrice})">+50 Stock</button>
+            <button class="btn-danger btn-sm" onclick="removeStock(${i.id})">Delete</button>
+          </td>
+        </tr>`).join("");
+
+      document.getElementById("reqBody").innerHTML = requests.map(r => `
+        <tr>
+          <td>#${r.id}</td>
+          <td>${esc(r.farmerName)}</td>
+          <td><strong>${esc(r.itemName)}</strong></td>
+          <td>${r.quantity} ${esc(r.unit)}</td>
+          <td>${esc(r.deliveryLocation)}</td>
+          <td>${statusBadge(r.status)}</td>
+          <td><button class="btn-accent btn-sm" onclick="selectForQuote(${r.id}, ${r.quantity})">Send Quote</button></td>
+        </tr>`).join("") || `<tr><td colspan="7">No open farmer supply requests.</td></tr>`;
+
+      document.getElementById("quoteBody").innerHTML = quotes.map(q => `
+        <tr>
+          <td>#${q.id}</td>
+          <td>#${q.supplyRequestId}</td>
+          <td>${esc(q.itemName)}</td>
+          <td>Rs. ${Number(q.totalAmount).toLocaleString()}</td>
+          <td>${q.deliveryDays}d</td>
+          <td>${statusBadge(q.status)}</td>
+        </tr>`).join("");
+
+      document.getElementById("delBody").innerHTML = deliveries.map(d => `
+        <tr>
+          <td>#${d.id}</td>
+          <td>${esc(d.farmerName)}</td>
+          <td>${esc(d.itemName)}</td>
+          <td>${esc(d.deliveryLocation)}</td>
+          <td>${statusBadge(d.status)}</td>
+          <td>
+            <select onchange="updateDelivery(${d.id}, this.value)" style="width:auto; padding:4px 8px;">
+              ${["Preparing","Dispatched","InTransit","Delivered"].map(st => `<option ${d.status === st ? "selected" : ""}>${st}</option>`).join("")}
+            </select>
+          </td>
+        </tr>`).join("") || `<tr><td colspan="6">No active deliveries yet.</td></tr>`;
+
+      document.getElementById("cropsBody").innerHTML = crops.map(c => `
+        <tr>
+          <td><strong>${esc(c.cropName)}</strong></td>
+          <td>${esc(c.farmerName)}</td>
+          <td>${esc(c.contactPhone)}</td>
+          <td>${c.quantityKg} kg</td>
+          <td>Rs. ${Number(c.pricePerKg).toLocaleString()}</td>
+          <td>${esc(c.location)}</td>
+        </tr>`).join("") || `<tr><td colspan="6">No crops listed right now.</td></tr>`;
+    }
+
+    async function restock(id, qty, price) {
+      await apiRequest(`${API.supplier}/inventory/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ availableQty: qty, unitPrice: price })
+      });
+      showMsg("pageAlert", "Stock quantity updated.");
+      await loadAll();
+    }
+
+    async function removeStock(id) {
+      await apiRequest(`${API.supplier}/inventory/${id}`, { method: "DELETE" });
+      showMsg("pageAlert", "Inventory item removed.");
+      await loadAll();
+    }
+
+    async function updateDelivery(id, status) {
+      await apiRequest(`${API.supplier}/deliveries/${id}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      showMsg("pageAlert", `Delivery #${id} updated to ${status}.`);
+      await loadAll();
+    }
+
+    document.getElementById("invForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest(`${API.supplier}/inventory`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            supplierName: document.getElementById("invSup").value,
+            productName: document.getElementById("invProd").value,
+            category: document.getElementById("invCat").value,
+            availableQty: Number(document.getElementById("invQty").value),
+            unit: document.getElementById("invUnit").value,
+            unitPrice: Number(document.getElementById("invPrice").value),
+            warehouse: document.getElementById("invWh").value
+          })
+        });
+        document.getElementById("invProd").value = "";
+        showMsg("pageAlert", "New stock item added.");
+        await loadAll();
+      } catch (err) {
+        showMsg("pageAlert", err.message, true);
+      }
+    });
+
+    document.getElementById("quoteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const reqId = Number(document.getElementById("qReqId").value);
+        const match = openRequests.find(r => r.id === reqId);
+        await apiRequest(`${API.supplier}/quotations`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            supplyRequestId: reqId,
+            itemName: match ? match.itemName : "",
+            supplierName: document.getElementById("qSup").value,
+            contactPhone: document.getElementById("qPhone").value,
+            unitPrice: Number(document.getElementById("qPrice").value),
+            offeredQty: Number(document.getElementById("qQty").value),
+            deliveryDays: Number(document.getElementById("qDays").value),
+            remarks: document.getElementById("qRemarks").value
+          })
+        });
+        showMsg("pageAlert", `Quotation submitted for Request #${reqId}.`);
+        await loadAll();
+      } catch (err) {
+        showMsg("pageAlert", err.message, true);
+      }
+    });
+
+    (async () => {
+      const user = await requireRole("Supplier");
+      if (!user) return;
+      await loadAll();
+    })();
+  </script>
+</body>
+</html>

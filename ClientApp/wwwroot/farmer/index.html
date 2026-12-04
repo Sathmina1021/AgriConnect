@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriConnect - Farmer Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">AgriConnect <span class="role-pill">Farmer Portal</span></div>
+    <nav class="nav-links">
+      <a href="#catalog">Supplier Items</a>
+      <a href="#requests">My Requests</a>
+      <a href="#deliveries">Deliveries</a>
+      <a href="#crops">Crop Market</a>
+      <a href="#advisories">Advisories</a>
+      <span class="user-chip">
+        <span id="navUserName">Farmer</span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Farmer Dashboard</h1>
+      <p>View supplier stock, create supply requests, confirm quotations, and manage crop listings.</p>
+    </div>
+
+    <div id="pageAlert" class="alert"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Supply Requests</div><div class="kpi-value" id="kpiReq">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Active Deliveries</div><div class="kpi-value" id="kpiDel">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Crop Listings</div><div class="kpi-value" id="kpiCrops">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Officer Advisories</div><div class="kpi-value" id="kpiAdv">0</div></div>
+    </section>
+
+    <section id="catalog" class="card">
+      <h2>Available Supplier Products</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Product</th><th>Category</th><th>Supplier</th><th>Warehouse</th><th>Stock</th><th>Unit Price</th><th>Action</th></tr>
+          </thead>
+          <tbody id="catalogBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Submit Supply Request</h2>
+        <form id="requestForm">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div>
+              <label for="reqFarmer">Farmer Profile</label>
+              <select id="reqFarmer"></select>
+            </div>
+            <div>
+              <label for="reqItem">Item Name</label>
+              <input id="reqItem" required placeholder="e.g. Urea Fertilizer" />
+            </div>
+            <div>
+              <label for="reqCat">Category</label>
+              <select id="reqCat">
+                <option>Fertilizer</option>
+                <option>Seeds</option>
+                <option>Pesticide</option>
+                <option>Equipment</option>
+              </select>
+            </div>
+            <div>
+              <label for="reqQty">Quantity</label>
+              <input id="reqQty" type="number" min="1" value="10" required />
+            </div>
+            <div>
+              <label for="reqUnit">Unit</label>
+              <select id="reqUnit">
+                <option>Bags</option>
+                <option>Kg</option>
+                <option>Liters</option>
+                <option>Units</option>
+              </select>
+            </div>
+            <div>
+              <label for="reqLoc">Delivery Location</label>
+              <input id="reqLoc" required value="Homagama" />
+            </div>
+            <div>
+              <label for="reqDate">Preferred Date</label>
+              <input id="reqDate" type="date" required />
+            </div>
+          </div>
+          <button type="submit">Submit Request</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Publish Harvested Crop</h2>
+        <form id="cropForm">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div>
+              <label for="cropFarmer">Farmer Profile</label>
+              <select id="cropFarmer"></select>
+            </div>
+            <div>
+              <label for="cropName">Crop Name</label>
+              <input id="cropName" required placeholder="e.g. Red Nadu Rice" />
+            </div>
+            <div>
+              <label for="cropQty">Quantity (Kg)</label>
+              <input id="cropQty" type="number" min="1" value="200" required />
+            </div>
+            <div>
+              <label for="cropPrice">Price per Kg (Rs.)</label>
+              <input id="cropPrice" type="number" min="1" value="220" required />
+            </div>
+            <div>
+              <label for="cropLoc">Location</label>
+              <input id="cropLoc" required value="Homagama" />
+            </div>
+          </div>
+          <button type="submit">Publish Crop</button>
+        </form>
+      </section>
+    </div>
+
+    <section id="requests" class="card">
+      <h2>My Supply Requests &amp; Quotations</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Farmer</th><th>Item</th><th>Qty</th><th>Location</th><th>Status</th><th>Officer Note</th><th>Action</th></tr>
+          </thead>
+          <tbody id="requestsBody"></tbody>
+        </table>
+      </div>
+      <div id="quoteDrawer" class="quote-drawer">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong id="quoteDrawerTitle">Quotations</strong>
+          <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('quoteDrawer').style.display='none'">Close</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Supplier</th><th>Phone</th><th>Unit Price</th><th>Total</th><th>Est. Delivery</th><th>Remarks</th><th>Action</th></tr>
+            </thead>
+            <tbody id="quotesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section id="deliveries" class="card">
+        <h2>Order Delivery Tracking</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Item</th><th>Supplier</th><th>Qty</th><th>Status</th></tr>
+            </thead>
+            <tbody id="deliveriesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="advisories" class="card">
+        <h2>Agricultural Advisories</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Title</th><th>District</th><th>Recommendation</th><th>Officer</th></tr>
+            </thead>
+            <tbody id="advisoriesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section id="crops" class="card">
+        <h2>My Crop Marketplace Listings</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Crop</th><th>Qty</th><th>Price/Kg</th><th>Location</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="cropsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Register Additional Farm Profile</h2>
+        <form id="profileForm">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div><label for="profName">Full Name</label><input id="profName" required /></div>
+            <div><label for="profFarm">Farm Name</label><input id="profFarm" required /></div>
+            <div><label for="profDist">District</label><input id="profDist" required /></div>
+            <div><label for="profPhone">Phone</label><input id="profPhone" required /></div>
+            <div><label for="profAcres">Acres</label><input id="profAcres" type="number" step="0.1" value="2.0" required /></div>
+          </div>
+          <button type="submit">Save Farm Profile</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">AgriConnect - CSE5203 Service-Oriented Computing</footer>
+
+
+  <script src="/js/app.js"></script>
+  <script>
+    let allRequests = [];
+
+    function prefillRequest(itemName, category, unit) {
+      document.getElementById("reqItem").value = itemName;
+      const catSel = document.getElementById("reqCat");
+      for (const opt of catSel.options) {
+        if (opt.value.toLowerCase() === category.toLowerCase()) catSel.value = opt.value;
+      }
+      const unitSel = document.getElementById("reqUnit");
+      for (const opt of unitSel.options) {
+        if (opt.value.toLowerCase() === unit.toLowerCase()) unitSel.value = opt.value;
+      }
+      document.getElementById("requestForm").scrollIntoView({ behavior: "smooth" });
+      showMsg("pageAlert", `Selected "${itemName}" from supplier catalog. Adjust quantity and submit.`);
+    }
+
+    async function loadAll() {
+      const [profiles, catalog, requests, crops, deliveries, advisories] = await Promise.all([
+        apiRequest(`${API.farmer}/profiles`),
+        apiRequest(`${API.farmer}/catalog`),
+        apiRequest(`${API.farmer}/requests`),
+        apiRequest(`${API.farmer}/crops`),
+        apiRequest(`${API.farmer}/deliveries`),
+        apiRequest(`${API.farmer}/advisories`)
+      ]);
+
+      allRequests = requests;
+      document.getElementById("kpiReq").textContent = requests.length;
+      document.getElementById("kpiDel").textContent = deliveries.length;
+      document.getElementById("kpiCrops").textContent = crops.length;
+      document.getElementById("kpiAdv").textContent = advisories.length;
+
+      const optionsHtml = profiles.map(p => `<option value="${p.id}">${esc(p.fullName)} (${esc(p.district)})</option>`).join("");
+      document.getElementById("reqFarmer").innerHTML = optionsHtml;
+      document.getElementById("cropFarmer").innerHTML = optionsHtml;
+
+      document.getElementById("catalogBody").innerHTML = catalog.map(i => `
+        <tr>
+          <td><strong>${esc(i.productName)}</strong></td>
+          <td>${esc(i.category)}</td>
+          <td>${esc(i.supplierName)}</td>
+          <td>${esc(i.warehouse)}</td>
+          <td>${i.availableQty} ${esc(i.unit)}</td>
+          <td>Rs. ${Number(i.unitPrice).toLocaleString()}</td>
+          <td><button class="btn-accent btn-sm" onclick="prefillRequest('${esc(i.productName)}','${esc(i.category)}','${esc(i.unit)}')">Request Item</button></td>
+        </tr>`).join("") || `<tr><td colspan="7">No supplier products available right now.</td></tr>`;
+
+      document.getElementById("requestsBody").innerHTML = requests.map(r => `
+        <tr>
+          <td>#${r.id}</td>
+          <td>${esc(r.farmerName)}</td>
+          <td><strong>${esc(r.itemName)}</strong></td>
+          <td>${r.quantity} ${esc(r.unit)}</td>
+          <td>${esc(r.deliveryLocation)}</td>
+          <td>${statusBadge(r.status)}</td>
+          <td>${esc(r.officerNote || "-")}</td>
+          <td><button class="btn-secondary btn-sm" onclick="viewQuotes(${r.id}, '${esc(r.status)}')">Quotations (${r.quoteCount})</button></td>
+        </tr>`).join("");
+
+      document.getElementById("deliveriesBody").innerHTML = deliveries.map(d => `
+        <tr>
+          <td>#${d.id}</td>
+          <td><strong>${esc(d.itemName)}</strong></td>
+          <td>${esc(d.supplierName)}</td>
+          <td>${esc(d.quantity)}</td>
+          <td>${statusBadge(d.status)}</td>
+        </tr>`).join("") || `<tr><td colspan="5">No confirmed order deliveries yet.</td></tr>`;
+
+      document.getElementById("advisoriesBody").innerHTML = advisories.map(a => `
+        <tr>
+          <td><strong>${esc(a.title)}</strong></td>
+          <td>${esc(a.district)}</td>
+          <td>${esc(a.message)}</td>
+          <td>${esc(a.officerName)}</td>
+        </tr>`).join("") || `<tr><td colspan="4">No advisories available.</td></tr>`;
+
+      document.getElementById("cropsBody").innerHTML = crops.map(c => `
+        <tr>
+          <td><strong>${esc(c.cropName)}</strong></td>
+          <td>${c.quantityKg} kg</td>
+          <td>Rs. ${Number(c.pricePerKg).toLocaleString()}</td>
+          <td>${esc(c.location)}</td>
+          <td>${statusBadge(c.status)}</td>
+          <td>
+            ${c.status === "Available" ? `<button class="btn-sm" onclick="markSold(${c.id})">Mark Sold</button>` : ""}
+            <button class="btn-danger btn-sm" onclick="deleteCrop(${c.id})">Delete</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    async function viewQuotes(reqId, reqStatus) {
+      const quotes = await apiRequest(`${API.farmer}/requests/${reqId}/quotations`);
+      const drawer = document.getElementById("quoteDrawer");
+      document.getElementById("quoteDrawerTitle").textContent = `Supplier Quotations for Request #${reqId}`;
+      document.getElementById("quotesBody").innerHTML = quotes.map(q => `
+        <tr>
+          <td><strong>${esc(q.supplierName)}</strong></td>
+          <td>${esc(q.contactPhone)}</td>
+          <td>Rs. ${Number(q.unitPrice).toLocaleString()}</td>
+          <td><strong>Rs. ${Number(q.totalAmount).toLocaleString()}</strong></td>
+          <td>${q.deliveryDays} day(s)</td>
+          <td>${esc(q.remarks)}</td>
+          <td>
+            ${reqStatus === "Approved" && q.status === "Pending"
+              ? `<button class="btn-sm" onclick="confirmOrder(${reqId}, ${q.id}, '${esc(q.supplierName)}', ${q.totalAmount})">Confirm Order</button>`
+              : statusBadge(q.status)}
+          </td>
+        </tr>`).join("") || `<tr><td colspan="7">No quotations submitted for this request yet.</td></tr>`;
+      drawer.style.display = "block";
+    }
+
+    async function confirmOrder(reqId, quoteId, supplierName, totalAmount) {
+      try {
+        await apiRequest(`${API.farmer}/requests/${reqId}/confirm`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ quotationId: quoteId, supplierName, totalAmount })
+        });
+        document.getElementById("quoteDrawer").style.display = "none";
+        showMsg("pageAlert", `Order #${reqId} confirmed with ${supplierName}. Delivery created.`);
+        await loadAll();
+      } catch (err) {
+        showMsg("pageAlert", err.message, true);
+      }
+    }
+
+    async function markSold(id) {
+      await apiRequest(`${API.farmer}/crops/${id}/sold`, { method: "PUT" });
+      showMsg("pageAlert", "Crop listing marked as sold.");
+      await loadAll();
+    }
+
+    async function deleteCrop(id) {
+      await apiRequest(`${API.farmer}/crops/${id}`, { method: "DELETE" });
+      showMsg("pageAlert", "Crop listing removed.");
+      await loadAll();
+    }
+
+    document.getElementById("requestForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest(`${API.farmer}/requests`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            farmerId: Number(document.getElementById("reqFarmer").value),
+            itemName: document.getElementById("reqItem").value,
+            category: document.getElementById("reqCat").value,
+            quantity: Number(document.getElementById("reqQty").value),
+            unit: document.getElementById("reqUnit").value,
+            deliveryLocation: document.getElementById("reqLoc").value,
+            preferredDate: document.getElementById("reqDate").value
+          })
+        });
+        document.getElementById("reqItem").value = "";
+        showMsg("pageAlert", "Supply request submitted.");
+        await loadAll();
+      } catch (err) {
+        showMsg("pageAlert", err.message, true);
+      }
+    });
+
+    document.getElementById("cropForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest(`${API.farmer}/crops`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            farmerId: Number(document.getElementById("cropFarmer").value),
+            cropName: document.getElementById("cropName").value,
+            quantityKg: Number(document.getElementById("cropQty").value),
+            pricePerKg: Number(document.getElementById("cropPrice").value),
+            location: document.getElementById("cropLoc").value
+          })
+        });
+        document.getElementById("cropName").value = "";
+        showMsg("pageAlert", "Crop listing published to marketplace.");
+        await loadAll();
+      } catch (err) {
+        showMsg("pageAlert", err.message, true);
+      }
+    });
+
+    document.getElementById("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest(`${API.farmer}/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fullName: document.getElementById("profName").value,
+            farmName: document.getElementById("profFarm").value,
+            district: document.getElementById("profDist").value,
+            phone: document.getElementById("profPhone").value,
+            acres: Number(document.getElementById("profAcres").value)
+          })
+        });
+        e.target.reset();
+        showMsg("pageAlert", "Farm profile saved.");
+        await loadAll();
+      } catch (err) {
+        showMsg("pageAlert", err.message, true);
+      }
+    });
+
+    (async () => {
+      const user = await requireRole("Farmer");
+      if (!user) return;
+      const d = new Date();
+      d.setDate(d.getDate() + 4);
+      document.getElementById("reqDate").value = d.toISOString().split("T")[0];
+      await loadAll();
+    })();
+  </script>
+</body>
+</html>

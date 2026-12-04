@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriConnect - Login</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="auth-box">
+      <div class="auth-header">
+        <h1>AgriConnect</h1>
+        <p>Agricultural Supply &amp; Marketplace System</p>
+      </div>
+
+      <div class="tabs">
+        <button type="button" id="tabLogin" class="tab-btn active" onclick="switchTab('login')">Login</button>
+        <button type="button" id="tabRegister" class="tab-btn" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <div id="authAlert" class="alert"></div>
+
+      <form id="loginForm">
+        <div style="margin-bottom:12px;">
+          <label for="loginUser">Username</label>
+          <input id="loginUser" required placeholder="Username" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label for="loginPass">Password</label>
+          <input id="loginPass" type="password" required placeholder="Password" />
+        </div>
+        <button type="submit" style="width:100%; padding:9px;">Login</button>
+      </form>
+
+      <form id="registerForm" style="display:none;">
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div>
+            <label for="regName">Full Name</label>
+            <input id="regName" required placeholder="e.g. Kasun Perera" />
+          </div>
+          <div>
+            <label for="regRole">Role</label>
+            <select id="regRole">
+              <option value="Farmer">Farmer</option>
+              <option value="Supplier">Supplier</option>
+              <option value="Officer">Agriculture Officer</option>
+            </select>
+          </div>
+          <div>
+            <label for="regUser">Username</label>
+            <input id="regUser" required placeholder="Username" />
+          </div>
+          <div>
+            <label for="regPass">Password</label>
+            <input id="regPass" type="password" required placeholder="Password" />
+          </div>
+          <div>
+            <label for="regEmail">Email</label>
+            <input id="regEmail" type="email" placeholder="name@example.lk" />
+          </div>
+          <div>
+            <label for="regDistrict">District</label>
+            <input id="regDistrict" value="Homagama" />
+          </div>
+        </div>
+        <button type="submit" style="width:100%; padding:9px;">Create Account</button>
+      </form>
+
+      <div class="demo-box">
+        <small>Test Accounts (Click to fill):</small>
+        <div class="demo-btns">
+          <button type="button" onclick="fillDemo('farmer1','farmer123')">Farmer (farmer1)</button>
+          <button type="button" onclick="fillDemo('supplier1','supplier123')">Supplier (supplier1)</button>
+          <button type="button" onclick="fillDemo('officer1','officer123')">Officer (officer1)</button>
+          <button type="button" onclick="fillDemo('admin','admin123')">Admin (admin)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    function switchTab(mode) {
+      document.getElementById("loginForm").style.display = mode === "login" ? "block" : "none";
+      document.getElementById("registerForm").style.display = mode === "register" ? "block" : "none";
+      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+    }
+
+    function fillDemo(u, p) {
+      switchTab("login");
+      document.getElementById("loginUser").value = u;
+      document.getElementById("loginPass").value = p;
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiRequest(`${API.auth}/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("loginUser").value,
+            password: document.getElementById("loginPass").value
+          })
+        });
+        location.href = rolePath(res.role);
+      } catch (err) {
+        showMsg("authAlert", err.message, true);
+      }
+    });
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiRequest(`${API.auth}/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fullName: document.getElementById("regName").value,
+            role: document.getElementById("regRole").value,
+            username: document.getElementById("regUser").value,
+            password: document.getElementById("regPass").value,
+            email: document.getElementById("regEmail").value,
+            district: document.getElementById("regDistrict").value
+          })
+        });
+        location.href = rolePath(res.role);
+      } catch (err) {
+        showMsg("authAlert", err.message, true);
+      }
+    });
+
+    // Redirect immediately if user already has an active session
+    (async () => {
+      try {
+        const res = await fetch(`${API.auth}/me`, { credentials: "same-origin" });
+        if (res.ok) {
+          const user = await res.json();
+          if (user && user.role) location.href = rolePath(user.role);
+        }
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

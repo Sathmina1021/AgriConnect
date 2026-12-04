@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriConnect - Officer Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">AgriConnect <span class="role-pill">Officer Portal</span></div>
+    <nav class="nav-links">
+      <a href="#workflows">Verifications</a>
+      <a href="#history">History</a>
+      <a href="#crops">Farmer Crops</a>
+      <a href="#advisories">Advisories</a>
+      <span class="user-chip">
+        <span id="navUserName">Officer</span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Agriculture Officer Dashboard</h1>
+      <p>Review farmer supply requests, check quotations, and post crop advisories.</p>
+    </div>
+
+    <div id="pageAlert" class="alert"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Pending Review</div><div class="kpi-value" id="kpiPending">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Verifications Done</div><div class="kpi-value" id="kpiVerified">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Farmer Crops</div><div class="kpi-value" id="kpiCrops">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Active Advisories</div><div class="kpi-value" id="kpiAdv">0</div></div>
+    </section>
+
+    <section id="workflows" class="card">
+      <h2>Supply Requests &amp; Compliance Review</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Farmer</th><th>Item</th><th>Qty</th><th>Location</th><th>Quotes</th><th>Status</th><th>Decision</th></tr></thead>
+          <tbody id="workflowBody"></tbody>
+        </table>
+      </div>
+      <div id="officerQuoteDrawer" class="quote-drawer">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong id="officerQuoteTitle">Supplier Quotations</strong>
+          <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('officerQuoteDrawer').style.display='none'">Close</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Supplier</th><th>Unit Price</th><th>Total Amount</th><th>Status</th></tr></thead>
+            <tbody id="officerQuoteBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Publish Agricultural Advisory</h2>
+        <form id="advForm">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div><label for="advTitle">Title</label><input id="advTitle" required placeholder="e.g. Pest Alert" /></div>
+            <div><label for="advDist">Target District</label><input id="advDist" value="All Districts" required /></div>
+            <div><label for="advCrop">Crop Type</label><input id="advCrop" value="Paddy" required /></div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <label for="advMsg">Recommendation Details</label>
+            <textarea id="advMsg" rows="3" required placeholder="Enter guidance for farmers..."></textarea>
+          </div>
+          <button type="submit">Publish Advisory</button>
+        </form>
+      </section>
+
+      <section id="advisories" class="card">
+        <h2>Published Advisories</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Title</th><th>District</th><th>Crop</th><th>Action</th></tr></thead>
+            <tbody id="advBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section id="crops" class="card">
+        <h2>Farmer Harvested Crops Oversight</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Crop</th><th>Farmer</th><th>Qty</th><th>Price/Kg</th><th>Location</th><th>Status</th></tr></thead>
+            <tbody id="cropsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="history" class="card">
+        <h2>Verification Audit History</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Req #</th><th>Item</th><th>Decision</th><th>Remarks</th><th>Officer</th></tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">AgriConnect - CSE5203 Service-Oriented Computing</footer>
+
+
+  <script src="/js/app.js"></script>
+  <script>
+    let currentOfficer = "Agriculture Officer";
+    let cachedQuotes = [];
+
+    async function loadAll() {
+      const [wf, verifications, advisories, crops] = await Promise.all([
+        apiRequest(`${API.officer}/workflows`),
+        apiRequest(`${API.officer}/verifications`),
+        apiRequest(`${API.officer}/advisories`),
+        apiRequest(`${API.officer}/crops`)
+      ]);
+
+      const requests = wf.requests || [];
+      const quotes = wf.quotes || [];
+      cachedQuotes = quotes;
+
+      document.getElementById("kpiPending").textContent = requests.filter(r => r.status === "Pending").length;
+      document.getElementById("kpiVerified").textContent = verifications.length;
+      document.getElementById("kpiCrops").textContent = crops.length;
+      document.getElementById("kpiAdv").textContent = advisories.length;
+
+      document.getElementById("workflowBody").innerHTML = requests.map(r => {
+        const qCount = quotes.filter(q => q.supplyRequestId === r.id).length;
+        return `
+          <tr>
+            <td>#${r.id}</td>
+            <td>${esc(r.farmerName)}</td>
+            <td><strong>${esc(r.itemName)}</strong></td>
+            <td>${r.quantity} ${esc(r.unit)}</td>
+            <td>${esc(r.deliveryLocation)}</td>
+            <td><button class="btn-secondary btn-sm" onclick="inspectQuotes(${r.id})">Quotes (${qCount})</button></td>
+            <td>${statusBadge(r.status)}</td>
+            <td>
+              ${r.status === "Pending" ? `
+                <button class="btn-sm" onclick="decide(${r.id}, '${esc(r.farmerName)}', '${esc(r.itemName)}', 'Approved')">Approve</button>
+                <button class="btn-danger btn-sm" onclick="decide(${r.id}, '${esc(r.farmerName)}', '${esc(r.itemName)}', 'Rejected')">Reject</button>
+              ` : esc(r.officerNote || "Reviewed")}
+            </td>
+          </tr>`;
+      }).join("");
+
+      document.getElementById("advBody").innerHTML = advisories.map(a => `
+        <tr>
+          <td><strong>${esc(a.title)}</strong><br><small style="color:#64748b;">${esc(a.message)}</small></td>
+          <td>${esc(a.district)}</td>
+          <td>${esc(a.cropType)}</td>
+          <td><button class="btn-danger btn-sm" onclick="deleteAdv(${a.id})">Delete</button></td>
+        </tr>`).join("");
+
+      document.getElementById("cropsBody").innerHTML = crops.map(c => `
+        <tr>
+          <td><strong>${esc(c.cropName)}</strong></td>
+          <td>${esc(c.farmerName)}</td>
+          <td>${c.quantityKg} kg</td>
+          <td>Rs. ${Number(c.pricePerKg).toLocaleString()}</td>
+          <td>${esc(c.location)}</td>
+          <td>${statusBadge(c.status)}</td>
+        </tr>`).join("");
+
+      document.getElementById("historyBody").innerHTML = verifications.map(v => `
+        <tr>
+          <td>#${v.supplyRequestId}</td>
+          <td>${esc(v.itemName)}</td>
+          <td>${statusBadge(v.decision)}</td>
+          <td>${esc(v.remarks)}</td>
+          <td>${esc(v.officerName)}</td>
+        </tr>`).join("");
+    }
+
+    function inspectQuotes(reqId) {
+      const list = cachedQuotes.filter(q => q.supplyRequestId === reqId);
+      document.getElementById("officerQuoteTitle").textContent = `Supplier Quotations for Request #${reqId}`;
+      document.getElementById("officerQuoteBody").innerHTML = list.map(q => `
+        <tr>
+          <td><strong>${esc(q.supplierName)}</strong></td>
+          <td>Rs. ${Number(q.unitPrice).toLocaleString()}</td>
+          <td><strong>Rs. ${Number(q.totalAmount).toLocaleString()}</strong></td>
+          <td>${statusBadge(q.status)}</td>
+        </tr>`).join("") || `<tr><td colspan="4">No supplier quotations submitted yet.</td></tr>`;
+      document.getElementById("officerQuoteDrawer").style.display = "block";
+    }
+
+    async function decide(id, farmerName, itemName, decision) {
+      const remarks = prompt(`Compliance remarks for ${decision}:`, decision === "Approved" ? "Verified compliant for agricultural use." : "Does not meet quota compliance.");
+      if (remarks === null) return;
+      await apiRequest(`${API.officer}/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ supplyRequestId: id, farmerName, itemName, officerName: currentOfficer, decision, remarks })
+      });
+      showMsg("pageAlert", `Request #${id} marked as ${decision}.`);
+      await loadAll();
+    }
+
+    async function deleteAdv(id) {
+      await apiRequest(`${API.officer}/advisories/${id}`, { method: "DELETE" });
+      showMsg("pageAlert", "Advisory removed.");
+      await loadAll();
+    }
+
+    document.getElementById("advForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await apiRequest(`${API.officer}/advisories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: document.getElementById("advTitle").value,
+          district: document.getElementById("advDist").value,
+          cropType: document.getElementById("advCrop").value,
+          message: document.getElementById("advMsg").value,
+          officerName: currentOfficer
+        })
+      });
+      document.getElementById("advTitle").value = "";
+      document.getElementById("advMsg").value = "";
+      showMsg("pageAlert", "Agricultural advisory published.");
+      await loadAll();
+    });
+
+    (async () => {
+      const user = await requireRole("Officer");
+      if (!user) return;
+      currentOfficer = user.fullName;
+      await loadAll();
+    })();
+  </script>
+</body>
+</html>
